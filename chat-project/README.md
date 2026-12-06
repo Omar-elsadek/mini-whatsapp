@@ -61,7 +61,24 @@ _TODO_
 _TODO_
 
 ### Client chat app — Person 3
-_TODO_
+
+The phone page is `client/chat.html`: plain HTML, CSS and JavaScript, with no framework and no build step.
+
+- **Layout:** WhatsApp-style. On a phone you see the chat list, and tapping a chat slides it in (the phone's back button returns to the list). On a laptop the list and the chat are side by side.
+- **Separate chat logs:** every conversation has its own log, keyed `u:<username>` for direct chats and `g:<groupId>` for groups, so group messages can never land in a one-to-one chat.
+- **No loss:** each message gets a unique id (`makeId()`), is shown at once with a clock icon, and is re-sent every 3 s with the same id until the server answers `sent` (then a ✓ appears). Unconfirmed messages are also kept in localStorage, so they survive a page reload.
+- **No duplicates:** a `seenIds` set ignores any id already shown. Every received `chat` is still acked, so the server stops re-delivering.
+- **Auto-reconnect:** the WebSocket transport retries every 2 s, reconnects at once on the browser's `online` event, and treats 10 s without a server `ping` as a dead link. After reconnecting it re-sends pending messages and reloads history.
+- **Exact text:** messages are built with `JSON.stringify`, read with `JSON.parse`, and shown with `textContent`, so Arabic, quotes, `{}`, `|`, `\`, `\n` and multiple lines appear exactly as typed.
+- **Files:** `js/app.js` (logic), `js/ui.js` (drawing only), `js/transport_ws.js` (WebSocket), `js/utils.js` (helpers), `css/style.css`.
+
+What the other parts need to match (not fixed by the spec):
+
+- **Login page (P4):** save the login in localStorage as `token`, `username` and `protocol` (`"ws"` or `"longpoll"`). Not logged in, or a bad token, sends the user back to `index.html`.
+- **Long-polling (P2):** name the object `longpollTransport` (not `transport`), with the same `connect(token, onEnvelope, onStatus)`, `send(envelope)` and `close()`.
+- **Groups (P4):** `groups.js` loads after `app.js`. Put the "New group" button in `<div id="group-actions">`, and after creating a group call `await chatApp.refreshGroups(); chatApp.openGroup(id);`.
+- **Server (P1):** reply `sent` to a re-sent chat too, even when `save_message` returns False. If a chat is rejected, put its `id` in the `error` envelope so the client stops re-sending it.
+- **style.css:** shared by every page. Rules that take over the whole screen only apply to `<body class="chat-page">`.
 
 ### Registration, database and group chat — Person 4
 _TODO_
