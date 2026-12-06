@@ -1,2 +1,892 @@
-/* style.css — Styles for all client pages. Owner: Person 3 */
-body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; }
+/* style.css — styles for the client pages (owner: P3)
+ *
+ * This file is linked by every page (index.html, chat.html, dashboard.html).
+ * The base rules below are shared; everything that takes over the whole
+ * screen only applies to the chat page (<body class="chat-page">), so the
+ * login page and the dashboard are not affected.
+ *
+ * Look: WhatsApp-style light theme. Green header on the phone, beige chat
+ * background, light-green bubbles for our messages and white for theirs.
+ * No web fonts or images from the internet: the demo runs on a hotspot that
+ * may have no internet, so everything here works offline.
+ *
+ * Layout:
+ *   phone (< 760px)   the chat list fills the screen; a chat slides in over it
+ *   laptop (760px+)   list on the left, chat on the right
+ *   big (1100px+)     green band at the top, app floats in the middle
+ */
+
+:root {
+  --green-dark: #008069;   /* header on the phone */
+  --green: #00a884;        /* send button, accents */
+  --green-light: #25d366;  /* unread badge, online dot */
+  --bubble-out: #d9fdd3;   /* our messages */
+  --bubble-in: #ffffff;    /* their messages */
+  --chat-bg: #efeae2;      /* behind the messages */
+  --panel: #ffffff;
+  --panel-grey: #f0f2f5;   /* header and input bar on the laptop */
+  --hover: #f5f6f6;
+  --line: #e9edef;
+  --text: #111b21;
+  --muted: #667781;
+  --icon: #54656f;
+  --tick: #53bdeb;
+  --danger: #ea0038;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- shared by all pages ---- */
+
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  color: var(--text);
+  background: var(--panel-grey);
+}
+
+/* ---- chat page only ---- */
+
+html:has(body.chat-page),
+body.chat-page {
+  height: 100%;
+}
+
+body.chat-page {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh; /* visible height on phones, without the address bar */
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--panel-grey);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chat-page svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-page svg.filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(11, 20, 26, 0.2) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(11, 20, 26, 0.2);
+}
+
+/* ========================================================================== */
+/* Layout                                                                     */
+/* ========================================================================== */
+
+.app {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0; /* lets the message list scroll instead of growing the page */
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.sidebar,
+.chat-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.chat-pane {
+  position: relative;
+  flex: 1;
+  background-color: var(--chat-bg);
+  /* faint dotted pattern, our own (not WhatsApp's doodle picture) */
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.035) 1.2px, transparent 1.4px),
+    radial-gradient(rgba(0, 0, 0, 0.025) 1.2px, transparent 1.4px);
+  background-size: 26px 26px, 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+/* ---- phone: list and chat are stacked, the chat slides in ---- */
+@media (max-width: 759px) {
+  .sidebar,
+  .chat-pane {
+    position: absolute;
+    inset: 0;
+  }
+
+  .sidebar {
+    transition: transform 0.3s var(--ease);
+  }
+
+  .chat-pane {
+    z-index: 2;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.3s var(--ease), visibility 0s linear 0.3s;
+  }
+
+  body.chat-open .chat-pane {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.3s var(--ease), visibility 0s;
+  }
+
+  body.chat-open .sidebar {
+    transform: translateX(-25%);
+    visibility: hidden;
+    transition: transform 0.3s var(--ease), visibility 0s linear 0.3s;
+  }
+
+  /* green bars like the WhatsApp phone app */
+  .sidebar-header,
+  .chat-header {
+    color: #fff;
+    background: var(--green-dark);
+  }
+
+  .sidebar-header .icon-btn,
+  .chat-header .icon-btn,
+  .sidebar-header .me-label,
+  .chat-header .chat-subtitle {
+    color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+/* ---- laptop: side by side, grey bars like WhatsApp on a computer ---- */
+@media (min-width: 760px) {
+  .sidebar {
+    flex: none;
+    width: clamp(320px, 32%, 440px);
+    border-right: 1px solid var(--line);
+  }
+
+  .sidebar-header,
+  .chat-header {
+    background: var(--panel-grey);
+  }
+
+  .back-btn {
+    display: none !important;
+  }
+}
+
+/* ---- big screens: green band behind, app in the middle ---- */
+@media (min-width: 1100px) {
+  body.chat-page {
+    padding: 19px;
+    background:
+      linear-gradient(var(--green-dark) 0, var(--green-dark) 127px, transparent 127px),
+      #d1d7db;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    box-shadow: 0 6px 18px rgba(11, 20, 26, 0.12);
+  }
+}
+
+/* ========================================================================== */
+/* Shared pieces                                                              */
+/* ========================================================================== */
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--icon);
+  background: none;
+  transition: background 0.15s;
+}
+
+.icon-btn:hover {
+  background: rgba(11, 20, 26, 0.08);
+}
+
+/* Default grey avatar with a white person (or group) shape */
+.avatar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: none;
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  color: #fff;
+  background: #dfe5e7;
+}
+
+.avatar svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.avatar .online-dot {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--green-light);
+}
+
+/* ========================================================================== */
+/* Sidebar                                                                    */
+/* ========================================================================== */
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 59px;
+  padding: 10px 10px 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+.brand {
+  min-width: 0;
+}
+
+.app-title {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.me-label {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 7px 12px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--icon);
+  background: var(--panel-grey);
+}
+
+.search svg {
+  width: 18px;
+  height: 18px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: transparent;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+/* Area for P4's "New group" button: style anything they put inside it */
+.group-actions {
+  padding: 4px 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.group-actions:empty {
+  display: none;
+}
+
+.group-actions button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 18px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--green);
+}
+
+.group-actions button:hover {
+  background: var(--green-dark);
+}
+
+.group-actions input,
+.group-actions select {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--panel);
+}
+
+.chat-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+}
+
+.section-label {
+  padding: 14px 16px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 0 0 0 13px;
+  border: 0;
+  text-align: left;
+  background: var(--panel);
+}
+
+.chat-item:hover {
+  background: var(--hover);
+}
+
+.chat-item.active {
+  background: var(--panel-grey);
+}
+
+.chat-item-main {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 15px 13px 0;
+  border-bottom: 1px solid var(--line); /* divider starts after the avatar */
+}
+
+.chat-item-top,
+.chat-item-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-item-bottom {
+  margin-top: 2px;
+  min-height: 20px;
+}
+
+.chat-item-name {
+  overflow: hidden;
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-item-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chat-item.has-unread .chat-item-time {
+  color: #1fa855;
+}
+
+.chat-item-preview {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+}
+
+.chat-item.has-unread .chat-item-preview {
+  color: var(--text);
+}
+
+.unread-badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  color: #fff;
+  background: var(--green-light);
+}
+
+.list-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ========================================================================== */
+/* Chat pane                                                                  */
+/* ========================================================================== */
+
+.chat-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 59px;
+  padding: 8px 16px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+  border-left: 1px solid var(--line);
+}
+
+.back-btn {
+  margin-left: -10px;
+  margin-right: -6px;
+}
+
+.chat-header .avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.chat-header .avatar .online-dot {
+  display: none; /* the header says "online" in words instead */
+}
+
+.chat-header-text {
+  min-width: 0;
+}
+
+.chat-title {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-subtitle {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- empty state (laptop, no chat open) ---- */
+
+.empty-state {
+  margin: auto;
+  padding: 32px;
+  max-width: 460px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty-orb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 28px;
+  border-radius: 50%;
+  color: #fff;
+  background: #dfe5e7;
+}
+
+.empty-orb svg {
+  width: 56px;
+  height: 56px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.empty-state h2 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 300;
+  color: #41525d;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* the laptop view with no chat open is plain grey, like WhatsApp */
+.chat-pane:has(.empty-state:not([hidden])) {
+  background: #f0f2f5;
+  border-bottom: 6px solid var(--green-light);
+}
+
+/* ---- messages ---- */
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 4% 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 760px) {
+  .messages {
+    padding: 10px 7% 14px;
+  }
+}
+
+.day-separator {
+  position: sticky;
+  top: 6px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin: 10px 0;
+  pointer-events: none;
+}
+
+.day-separator span {
+  padding: 5px 12px 6px;
+  border-radius: 7.5px;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  color: #54656f;
+  background: #ffffff;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+.msg-row {
+  display: flex;
+  margin-top: 2px;
+  padding: 0 9px; /* room for the bubble tail */
+}
+
+.msg-row.run-start {
+  margin-top: 12px;
+}
+
+.msg-row.mine {
+  justify-content: flex-end;
+}
+
+/* One bubble. Text and time share a line when they fit. */
+.msg {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 8px;
+  max-width: min(85%, 560px);
+  padding: 6px 7px 7px 9px;
+  border-radius: 7.5px;
+  background: var(--bubble-in);
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+.msg.mine {
+  background: var(--bubble-out);
+}
+
+/* The little tail on the first bubble of a run */
+.msg.first {
+  border-top-left-radius: 0;
+}
+
+.msg.first::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 8px;
+  height: 13px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.msg.mine.first {
+  border-top-left-radius: 7.5px;
+  border-top-right-radius: 0;
+}
+
+.msg.mine.first::before {
+  left: auto;
+  right: -8px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.msg.failed {
+  outline: 1px solid var(--danger);
+}
+
+/* New messages fade in quickly */
+.msg.pop {
+  animation: msg-in 0.2s ease-out both;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.msg-sender {
+  --hue: 200;
+  flex-basis: 100%;
+  margin-bottom: 1px;
+  font-size: 12.8px;
+  font-weight: 600;
+  color: hsl(var(--hue), 65%, 40%);
+}
+
+/* The text exactly as typed: keep spaces, tabs and line breaks,
+   break very long words, and let Arabic run right-to-left. */
+.msg-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14.2px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  unicode-bidi: plaintext;
+}
+
+.msg-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  margin-left: auto;
+  margin-bottom: -3px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.msg-status {
+  display: inline-flex;
+  color: #8696a0;
+}
+
+.msg-status svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.msg-status.failed {
+  color: var(--danger);
+}
+
+/* ---- composer (message input) ---- */
+
+.composer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 8px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  background: transparent;
+}
+
+@media (min-width: 760px) {
+  .composer {
+    padding: 8px 16px;
+    background: var(--panel-grey);
+  }
+}
+
+.composer textarea {
+  flex: 1;
+  min-height: 46px;
+  max-height: 140px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 24px;
+  outline: none;
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhones from zooming in on focus */
+  line-height: 22px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  resize: none;
+}
+
+@media (min-width: 760px) {
+  .composer textarea {
+    border-radius: 8px;
+    box-shadow: none;
+  }
+}
+
+.composer textarea::placeholder {
+  color: var(--muted);
+}
+
+.send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--green);
+  box-shadow: 0 1px 2px rgba(11, 20, 26, 0.2);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.send-btn svg {
+  width: 22px;
+  height: 22px;
+  margin-left: 3px;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.send-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.send-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* ========================================================================== */
+/* Connection bar and toast                                                   */
+/* ========================================================================== */
+
+/* Yellow bar across the top while offline */
+.conn-banner {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+  padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  font-size: 13.5px;
+  color: #3b4a54;
+  background: #ffecb3;
+}
+
+.conn-banner.connecting {
+  background: #e1f2fb;
+}
+
+.conn-spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--green);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (min-width: 1100px) {
+  .conn-banner {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 20;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #fff;
+  background: #3b4a54;
+  box-shadow: 0 4px 16px rgba(11, 20, 26, 0.3);
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
