@@ -1,23 +1,88 @@
 <!DOCTYPE html>
-<!--
-  chat.html — Main chat page.
-  Owner: Person 3
-  TODO: list of users and groups, a separate chat log per conversation,
-        message input + send button, online indicators.
--->
+<!-- chat.html — main chat page (owner: P3) -->
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#008069">
+  <meta name="color-scheme" content="light">
   <title>Chat</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="chat-page">
+  <!-- Yellow bar shown while the connection is down; filled in by ui.js -->
+  <div id="conn-banner" class="conn-banner" role="status" hidden>
+    <span class="conn-spinner" aria-hidden="true"></span>
+    <span id="conn-text"></span>
+  </div>
+
+  <div id="app" class="app">
+    <!-- Left side: list of users and groups -->
+    <aside id="sidebar" class="sidebar">
+      <header class="sidebar-header">
+        <div class="brand">
+          <div>
+            <div class="app-title">Chats</div>
+            <div id="me-label" class="me-label"></div>
+          </div>
+        </div>
+        <button id="logout-btn" class="icon-btn" type="button" aria-label="Log out" title="Log out">
+          <svg viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </header>
+
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <input id="chat-search" type="search" placeholder="Search" aria-label="Search chats" autocomplete="off">
+      </label>
+
+      <!-- groups.js (P4) puts its "New group" button and form here -->
+      <div id="group-actions" class="group-actions"></div>
+
+      <nav id="chat-list" class="chat-list" aria-label="Conversations"></nav>
+    </aside>
+
+    <!-- Right side: the open conversation -->
+    <main id="chat-pane" class="chat-pane">
+      <header id="chat-header" class="chat-header">
+        <button id="back-btn" class="icon-btn back-btn" type="button" aria-label="Back to chats">
+          <svg class="filled" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <div class="avatar" id="chat-avatar" aria-hidden="true"></div>
+        <div class="chat-header-text">
+          <div id="chat-title" class="chat-title"></div>
+          <div id="chat-subtitle" class="chat-subtitle"></div>
+        </div>
+      </header>
+
+      <div id="empty-state" class="empty-state">
+        <div class="empty-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/></svg>
+        </div>
+        <h2>Chat on your network</h2>
+        <p>Pick a person or a group on the left to start chatting.<br>Messages reach your friends even if they are offline right now.</p>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <form id="composer" class="composer" autocomplete="off">
+        <textarea id="message-input" rows="1" placeholder="Type a message" dir="auto"
+                  aria-label="Message"></textarea>
+        <button id="send-btn" class="send-btn" type="submit" aria-label="Send" disabled>
+          <svg class="filled" viewBox="0 0 24 24"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <!-- Order matters: helpers first, then UI, transports, app logic, groups -->
   <script src="js/utils.js"></script>
-  <script src="js/transport_ws.js"></script>
-  <script src="js/transport_longpoll.js"></script>
   <script src="js/ui.js"></script>
-  <script src="js/groups.js"></script>
+  <script src="js/transport_ws.js"></script>
+  <script src="js/transport_longpoll.js"></script> <!-- P2 -->
   <script src="js/app.js"></script>
+  <script src="js/groups.js"></script>             <!-- P4 -->
 </body>
 </html>
