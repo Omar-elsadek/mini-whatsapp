@@ -17,3 +17,5 @@ POLL_HOLD_S = 5            # server holds a /lp/poll request up to 5 s
 
 # Database (Person 4)
 DB_PATH = "chat.db"
+
+USE_MEMORY_DB = True
