@@ -1,21 +1,42 @@
-<!DOCTYPE html>
-<!--
-  index.html — Login / register page.
-  Owner: Person 4
-  TODO: username + password form, register and login buttons,
-        protocol dropdown (WebSocket / Long-polling),
-        save token, username, protocol in localStorage, then go to chat.html
--->
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chat — Login</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Networks Chat</title>
+  <style>
+    body { margin: 0; padding: 2rem 1rem; background: #eef4f7; color: #142b3a; font: 1rem system-ui, sans-serif; }
+    main { max-width: 26rem; margin: 5vh auto; padding: 1.5rem; background: white; border-radius: 1rem; }
+    h1 { margin-top: 0; }
+    form, label { display: grid; gap: .5rem; }
+    form { gap: 1rem; }
+    input, select, button { font: inherit; padding: .7rem; border: 1px solid #879ba6; border-radius: .4rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    button { background: white; color: inherit; cursor: pointer; }
+    button[value="login"] { background: #145268; color: white; border-color: #145268; }
+    #auth-error { color: #a22b28; margin: 0; }
+    #auth-error:empty { display: none; }
+  </style>
+  <script src="js/auth.js" defer></script>
 </head>
 <body>
-  <h1>Chat server is running ✅</h1>
-  <p>If you can see this page on your phone, the network setup works.</p>
-  <script src="js/auth.js"></script>
+  <main>
+    <h1>Networks Chat</h1>
+    <form id="auth-form">
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+      <label>Protocol
+        <select name="protocol">
+          <option value="ws">WebSocket</option>
+          <option value="longpoll">Long-polling</option>
+        </select>
+      </label>
+      <p id="auth-error" role="alert"></p>
+      <div class="actions">
+        <button type="submit" value="login">Log in</button>
+        <button type="submit" value="register">Register</button>
+      </div>
+    </form>
+  </main>
 </body>
 </html>
