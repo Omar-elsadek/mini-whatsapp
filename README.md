@@ -83,3 +83,8 @@ What the other parts need to match (not fixed by the spec):
 
 ### Registration, database and group chat — Person 4
 _TODO_
+
+### Registration, database and group chat — Person 4
+- The entry page supports registration and login. It saves the session token, username, and protocol choice before opening the chat.
+- The authentication routes expose account creation, login, users, and history. SQLite keeps salted bcrypt hashes and chat history across server restarts.
+- The **New group** button lets a signed-in user choose members. After the server creates the group, the client refreshes the conversation list and opens the new group.
