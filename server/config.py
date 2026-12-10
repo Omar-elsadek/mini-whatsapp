@@ -18,7 +18,6 @@ POLL_HOLD_S = 5            # server holds a /lp/poll request up to 5 s
 # Database (Person 4)
 DB_PATH = "chat.db"
 
-PING_INTERVAL_S = 2        # server sends "ping" every 2 seconds
-SESSION_TIMEOUT_S = 7      # a session silent for 7 s is considered dead (removed within ~7-9 s)
+  
 
 USE_MEMORY_DB = False;

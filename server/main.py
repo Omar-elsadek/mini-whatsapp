@@ -1,17 +1,4 @@
-"""
-main.py — Entry point of the server.
 
-Owner: Person 1
-Spec: docs/PROJECT_SPEC.md
-
-Run from the repo root:
-    python -m uvicorn server.main:app --host 0.0.0.0 --port 8000 --reload
-
-What this file does:
-  1. On startup: create the database tables and start the heartbeat.
-  2. Plug in the routes of every module (each module defines `router = APIRouter()`).
-  3. Serve the client/ folder (the phone web pages). This must come LAST.
-"""
 
 from __future__ import annotations
 
@@ -24,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from server.core.heartbeat import run_heartbeat
+from server.core.join_qr import print_join_info
 from server.core.storage import db
 
 # Absolute path to the client/ folder, so the server works from any directory
@@ -36,6 +24,7 @@ async def lifespan(app: FastAPI):
     db.init_db()                                       # create tables if missing
     heartbeat_task = asyncio.create_task(run_heartbeat())   # runs in the background
     print("[main] server started")
+    print_join_info()                                  # link + QR code for the phones
     yield
     heartbeat_task.cancel()                            # stop the heartbeat on shutdown
 
