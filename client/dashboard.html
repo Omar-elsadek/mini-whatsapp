@@ -1,16 +1,84 @@
 <!DOCTYPE html>
 <!--
-  dashboard.html — Live server metrics.
-  Owner: Person 2
-  TODO: fetch /api/metrics every second and update the numbers without reloading.
+  dashboard.html — Live server metrics (owner: Person 2).
+  Reads GET /api/metrics every second and updates the numbers without reloading.
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Server Metrics</title>
-  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #f4f6f8; color: #1f2328; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    #status { font-size: 14px; color: #666; margin-bottom: 18px; }
+    #status.ok::before { content: "● "; color: #1a7f5a; }
+    #status.down::before { content: "● "; color: #c0392b; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .tile { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .label { font-size: 13px; color: #666; }
+    .value { font-size: 30px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .unit { font-size: 14px; color: #666; font-weight: 400; }
+    .flash { animation: flash .6s; }
+    @keyframes flash { from { background: #e3f6ec; } to { background: #fff; } }
+  </style>
 </head>
 <body>
+  <h1>Chat server metrics</h1>
+  <div id="status">connecting…</div>
+
+  <div class="grid">
+    <div class="tile"><div class="label">Active connections</div><div class="value" id="active_connections">–</div></div>
+    <div class="tile"><div class="label">WebSocket / Long-polling</div><div class="value" id="by_transport">–</div></div>
+    <div class="tile"><div class="label">Online users</div><div class="value" id="online_users">–</div></div>
+    <div class="tile"><div class="label">Messages per second <span class="unit">(last 10 s)</span></div><div class="value" id="messages_per_sec">–</div></div>
+    <div class="tile"><div class="label">Bytes per second <span class="unit">(last 10 s)</span></div><div class="value" id="bytes_per_sec">–</div></div>
+    <div class="tile"><div class="label">Avg delivery latency <span class="unit">(last 50)</span></div><div class="value" id="avg_latency_ms">–</div></div>
+    <div class="tile"><div class="label">Total messages</div><div class="value" id="total_messages">–</div></div>
+    <div class="tile"><div class="label">Uptime</div><div class="value" id="uptime_s">–</div></div>
+  </div>
+
+  <script>
+    // Show one value; briefly highlight the tile when it changes.
+    function show(id, text) {
+      const el = document.getElementById(id);
+      if (el.textContent === String(text)) return;
+      el.textContent = text;
+      const tile = el.parentElement;
+      tile.classList.remove("flash");
+      void tile.offsetWidth;              // restart the animation
+      tile.classList.add("flash");
+    }
+
+    function formatUptime(s) {
+      const m = Math.floor(s / 60), sec = s % 60;
+      return m + "m " + String(sec).padStart(2, "0") + "s";
+    }
+
+    async function refresh() {
+      const status = document.getElementById("status");
+      try {
+        const response = await fetch("/api/metrics", { cache: "no-store" });
+        const m = await response.json();
+        show("active_connections", m.active_connections);
+        show("by_transport", m.by_transport.ws + " / " + m.by_transport.longpoll);
+        show("online_users", m.online_users);
+        show("messages_per_sec", m.messages_per_sec);
+        show("bytes_per_sec", m.bytes_per_sec);
+        show("avg_latency_ms", m.avg_latency_ms === null ? "–" : m.avg_latency_ms + " ms");
+        show("total_messages", m.total_messages);
+        show("uptime_s", formatUptime(m.uptime_s));
+        status.textContent = "live · updated " + new Date().toLocaleTimeString();
+        status.className = "ok";
+      } catch (error) {
+        status.textContent = "server not reachable";
+        status.className = "down";
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
 </body>
 </html>
+
