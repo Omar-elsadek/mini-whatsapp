@@ -9,8 +9,8 @@ HOST = "0.0.0.0"   # listen on all network interfaces so phones can connect
 PORT = 8000
 
 # Heartbeat (Person 1)
-PING_INTERVAL_S = 3        # server sends "ping" every 3 seconds
-SESSION_TIMEOUT_S = 10     # a session silent for 10 s is considered dead
+PING_INTERVAL_S = 2        # server sends "ping" every 3 seconds
+SESSION_TIMEOUT_S = 7     # a session silent for 10 s is considered dead
 
 # Long-polling (Person 2)
 POLL_HOLD_S = 5            # server holds a /lp/poll request up to 5 s
@@ -20,4 +20,4 @@ DB_PATH = "chat.db"
 
   
 
-USE_MEMORY_DB = False;
+USE_MEMORY_DB = False
