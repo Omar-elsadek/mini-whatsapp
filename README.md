@@ -52,9 +52,7 @@ docs/               spec and design report
 | Person 1 — _name_ | Server core and Protocol A (WebSocket) |
 | Person 2 — _name_ | Protocol B (long-polling), metrics, performance evaluation |
 | Person 3 — _name_ | Client chat app |
-| Person 4 — _name_ | Registration and database, group chat |
-
-### Server core and WebSocket — Person 1
+| Pers| Person 4 — [Mohamed (@mohamedhesham123)](https://github.com/mohamedhesham123) | Registration, database and group chat |erver core and WebSocket — Person 1
 _TODO_
 
 ### Long-polling, metrics and performance — Person 2
@@ -81,10 +79,11 @@ What the other parts need to match (not fixed by the spec):
 - **Server (P1):** reply `sent` to a re-sent chat too, even when `save_message` returns False. If a chat is rejected, put its `id` in the `error` envelope so the client stops re-sending it.
 - **style.css:** shared by every page. Rules that take over the whole screen only apply to `<body class="chat-page">`.
 
+### Registration, da
 ### Registration, database and group chat — Person 4
-_TODO_
 
-### Registration, database and group chat — Person 4
-- The entry page supports registration and login. It saves the session token, username, and protocol choice before opening the chat.
-- The authentication routes expose account creation, login, users, and history. SQLite keeps salted bcrypt hashes and chat history across server restarts.
-- The **New group** button lets a signed-in user choose members. After the server creates the group, the client refreshes the conversation list and opens the new group.
+- **Registration and login.** In [index.html](client/index.html), choose a protocol and register or sign in. [auth.js](client/js/auth.js) saves the token, username and protocol in local storage, then opens the chat page.
+- **Accounts and history.** [auth_routes.py](server/auth/auth_routes.py) handles registration, login, user lists and message history. [database.py](server/db/database.py) stores salted bcrypt password hashes and message history in SQLite. Keeping the same database file preserves accounts and messages across server restarts.
+- **Group chat.** Select **New group**, enter a name and choose members. [groups.js](client/js/groups.js) sends the request to [group_routes.py](server/groups/group_routes.py), refreshes the conversation list and opens the new group. Group conversations use a separate ID from direct chats.
+
+**Quick check.** Create a group with three accounts. Disconnect one member, send two numbered messages, then reconnect. Each message should appear once in the group and stay out of direct chats. Sign in on a second device to check that the history loads.
