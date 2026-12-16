@@ -19,14 +19,12 @@ Design report: [`docs/design_report.pdf`](docs/design_report.pdf)
    pip install -r requirements.txt
    uvicorn server.main:app --host 0.0.0.0 --port 8000
    ```
-2. Find the laptop's IP address (`ipconfig` on Windows, `ifconfig` on Mac/Linux).
+2.  Run `python run.py`: it starts the server and opens the chat and the dashboard. The terminal shows the link and a QR code for the phones or Find the laptop's IP address (`ipconfig` on Windows, `ifconfig` on Mac/Linux).
 3. Connect the phones to the same Wi-Fi or hotspot as the laptop.
 4. On each phone, open `http://<laptop-ip>:8000`.
 5. To see the metrics dashboard, open `http://<laptop-ip>:8000/dashboard.html`.
 
-If the phones can't connect:
-- Allow port 8000 through the laptop's firewall.
-- Make sure the hotspot doesn't block devices from reaching each other ("client isolation").
+
 
 ## Folder structure
 
@@ -56,7 +54,19 @@ docs/               spec and design report
 
 ### Server core and WebSocket — Person 1
 
-_TODO_
+The server's core: it accepts the phones, keeps track of who is online, and delivers every message exactly once.
+
+- **Entry point:** `server/main.py` creates the FastAPI app, creates the database tables and starts the heartbeat on startup, loads every module's `router`, and serves `client/`. At startup it prints the link for phones and a QR code (`core/join_qr.py`). `python run.py` starts the server and opens the chat and the dashboard in the browser.
+- **Sessions:** `core/connection_manager.py`. A `Session` is one open connection from one device, and each protocol has its own `send()`. `ConnectionManager` maps each user to their open devices.
+- **Router:** `core/router.py` holds all chat logic, shared by both protocols:
+  - the server overwrites `from` with the logged-in user and checks every field
+  - it saves the message (a repeated `id` is confirmed with `sent` but not delivered again) and replies `sent`
+  - it writes one delivery row per recipient *before* sending
+  - a delivery is only marked done when the recipient sends `ack`
+  - on every (re)connect, the router marks the user online, sends everyone the online list, and sends the user all unacked messages (offline sync)
+- **Protocol A:** `protocols/websocket_protocol.py`, at `ws://<ip>:8000/ws?token=<token>`. There is one JSON envelope per WebSocket frame, so messages never merge or split. An invalid token closes the connection with code 4001.
+- **Dropped clients:** `core/heartbeat.py` pings every 2 s. Any message from a phone counts as a sign of life, and a session silent for 7 s is removed (airplane mode is detected in about 7–9 s). A failed send removes only that session; everyone else keeps chatting.
+- **Database switch:** `core/storage.py` picks the real SQLite database or the in-memory test one (`core/memory_db.py`) using `USE_MEMORY_DB` in `config.py`. `tests/check_database.py` checks that the database matches what the router expects.
 
 ### Long-polling, metrics and performance — Person 2
 _TODO_
