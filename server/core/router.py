@@ -1,27 +1,3 @@
-"""
-router.py — The core of the chat: receives, stores and delivers messages.
-
-Owner: Person 1
-Spec: docs/PROJECT_SPEC.md (sections 4 and 5)
-
-Both protocols (WebSocket and long-polling) call the same three functions:
-    on_connect(session)               a device connected
-    handle_incoming(session, env)     a device sent us a message (a dict)
-    on_disconnect(session)            a device disconnected / died
-
-Reliability design (how we get NO LOSS and NO DUPLICATES):
-  1. Every chat message has a unique "id" created by the sender's phone.
-  2. The server saves it. If that id was already saved, it is a re-send:
-     we do NOT save or deliver it again (no duplicates).
-  3. The server replies "sent" to the sender. Until the sender gets "sent",
-     it keeps re-sending the same message (no loss between sender and server).
-  4. For every recipient we store a "delivery" that is not acked yet.
-  5. The recipient's phone replies "ack" when it has the message.
-     Only then is the delivery marked as done.
-  6. When a device (re)connects, we send it every message it has not acked yet
-     (offline sync + no loss between server and recipient).
-"""
-
 from __future__ import annotations
 
 import json
@@ -84,9 +60,16 @@ async def send_to_user(username: str, envelope: dict) -> None:
         await safe_send(session, envelope)
 
 
-async def send_error(session: Session, text: str) -> None:
-    """Tell a device its request was wrong (instead of crashing)."""
-    await safe_send(session, {"type": "error", "message": text})
+async def send_error(session: Session, text: str, msg_id: str | None = None) -> None:
+    """
+    Tell a device its request was wrong (instead of crashing).
+    If the error is about one chat message, include its id, so the phone
+    marks that message as failed and stops re-sending it.
+    """
+    envelope = {"type": "error", "message": text}
+    if msg_id:
+        envelope["id"] = msg_id
+    await safe_send(session, envelope)
 
 
 async def broadcast_presence() -> None:
@@ -182,7 +165,8 @@ async def _handle_chat(session: Session, env: dict) -> None:
 
     error = _validate_chat(sender, env)
     if error:
-        await send_error(session, error)
+        msg_id = env.get("id") if isinstance(env.get("id"), str) else None
+        await send_error(session, error, msg_id)
         return
 
     # Build the message ourselves: only known fields are kept, the body is
