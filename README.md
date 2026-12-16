@@ -47,7 +47,7 @@ docs/               spec and design report
 
 | Member | Part |
 |---|---|
-| Person 1 — _name_ | Server core and Protocol A (WebSocket) |
+| Person 1 — [Omar (@Omar-elsadek)](https://github.com/Omar-elsadek)| Server core and Protocol A (WebSocket) |
 | Person 2 — _name_ | Protocol B (long-polling), metrics, performance evaluation |
 | Person 3 — _name_ | Client chat app |
 | Person 4 — [Mohamed (@mohamedhesham123)](https://github.com/mohamedhesham123) | Registration, database and group chat |
