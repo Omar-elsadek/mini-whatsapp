@@ -48,8 +48,8 @@ docs/               spec and design report
 | Member | Part |
 |---|---|
 | Person 1 — [Omar (@Omar-elsadek)](https://github.com/Omar-elsadek)| Server core and Protocol A (WebSocket) |
-| Person 2 — _name_ | Protocol B (long-polling), metrics, performance evaluation |
-| Person 3 — _name_ | Client chat app |
+| Person 2 — [Paula (@PaulaBarty)](https://github.com/PaulaBarty) | Protocol B (long-polling), metrics, performance evaluation |
+| Person 3 — [Youssef (@yousseefbertela)](https://github.com/yousseefbertela) | Client chat app |
 | Person 4 — [Mohamed (@mohamedhesham123)](https://github.com/mohamedhesham123) | Registration, database and group chat |
 
 ### Server core and WebSocket — Person 1
@@ -69,7 +69,28 @@ The server's core: it accepts the phones, keeps track of who is online, and deli
 - **Database switch:** `core/storage.py` picks the real SQLite database or the in-memory test one (`core/memory_db.py`) using `USE_MEMORY_DB` in `config.py`. `tests/check_database.py` checks that the database matches what the router expects.
 
 ### Long-polling, metrics and performance — Person 2
-_TODO_
+Protocol B, the live metrics, and the performance evaluation.
+
+- **Protocol B (HTTP long-polling):** `server/protocols/longpoll_protocol.py`. It uses the same JSON envelopes as WebSocket, but only plain HTTP requests:
+  - **Send:** `POST /lp/send?token=<token>` with one envelope (`chat`, `ack` or `pong`). The answer is `{"ok": true}`; replies such as `sent` arrive with the next poll.
+  - **Receive:** `GET /lp/poll?token=<token>`. The server holds the request for up to 5 s and answers with a JSON array of envelopes, or `[]`. The phone polls again immediately.
+  - **Sessions:** the first request of a login creates a `LongPollSession`, whose `send()` puts envelopes in a queue for the next poll, and calls the same `router.on_connect` as WebSocket (presence + offline sync). Every request calls `session.touch()`; the heartbeat removes a session after 7 s without polls.
+  - **No loss:** a poll answer can be lost if the phone drops while it is on its way, so a chat handed out but not acked within 4 s is included again in the next poll. The phone ignores the duplicate id and acks again.
+  - **Bad token:** HTTP 401, and the page goes back to login.
+- **Phone side:** `client/js/transport_longpoll.js` (`longpollTransport`) has the same `connect` / `send` / `close` interface as the WebSocket transport, so `app.js` can use either. After a network error it retries every 2 s, or immediately when the browser's `online` event fires.
+- **Metrics:** `server/metrics/metrics.py`. The router calls `record_connect`, `record_disconnect`, `record_message` and `record_latency`. `GET /api/metrics` returns:
+  - active connections (WebSocket / long-polling)
+  - online users
+  - messages/s and bytes/s over the last 10 s
+  - average delivery latency over the last 50 acks (server stores the message → recipient's ack arrives, on the server's clock)
+  - total messages and uptime
+- **Dashboard:** `client/dashboard.html`, at `http://<laptop-ip>:8000/dashboard.html`. It refreshes every second without reloading the page.
+- **Performance tests:** `tests/perf/perf_test.py`. Fake clients send and receive like phones; sender and receiver run in one program, so latency is measured on one clock. It runs three tests:
+  1. WebSocket vs long-polling latency
+  2. 2, 5, 10 and 20 clients sending at once
+  3. group (4 recipients) vs direct message latency
+
+  Run it while the server is running: `python -m tests.perf.perf_test --samples 30`. Results are saved to `tests/perf/results/results.md`, and they are in `docs/design_report.pdf`.
 
 ### Client chat app — Person 3
 
