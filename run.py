@@ -1,10 +1,20 @@
-
-
+import importlib.util
 import subprocess
 import sys
 import time
 import urllib.request
-import webbrowser
+import webbrowsers
+
+# Python import name of each package in requirements.txt
+REQUIRED_MODULES = ["fastapi", "uvicorn", "bcrypt", "httpx", "websockets", "qrcode"]
+
+# 0. Install missing libraries (only if something is missing, so normal starts stay fast)
+missing = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
+if missing:
+    print(f"Missing libraries: {', '.join(missing)} - installing from requirements.txt ...")
+    result = subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
+    if result.returncode != 0:
+        print("Could not install them (no internet?). Trying to start anyway.")
 
 port = 8000
 if "--port" in sys.argv:
