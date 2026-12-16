@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-import webbrowsers
+import webbrowser
 
 # Python import name of each package in requirements.txt
 REQUIRED_MODULES = ["fastapi", "uvicorn", "bcrypt", "httpx", "websockets", "qrcode"]
