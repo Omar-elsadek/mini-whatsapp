@@ -17,12 +17,14 @@ Design report: [`docs/design_report.pdf`](docs/design_report.pdf)
 1. Install Python 3.11+, then from the repo root run:
    ```
    pip install -r requirements.txt
-   uvicorn server.main:app --host 0.0.0.0 --port 8000
+   python run.py
    ```
-2.  Run `python run.py`: it starts the server and opens the chat and the dashboard. The terminal shows the link and a QR code for the phones or Find the laptop's IP address (`ipconfig` on Windows, `ifconfig` on Mac/Linux).
-3. Connect the phones to the same Wi-Fi or hotspot as the laptop.
-4. On each phone, open `http://<laptop-ip>:8000`.
-5. To see the metrics dashboard, open `http://<laptop-ip>:8000/dashboard.html`.
+
+This starts the server and opens the chat and the dashboard. The terminal shows the link and a QR code for the phones.
+(Or start only the server: `python -m uvicorn server.main:app --host 0.0.0.0 --port 8000`)
+2. Connect the phones to the same Wi-Fi or hotspot as the laptop.
+3. On each phone, scan the QR code or open the link shown in the terminal (`http://<laptop-ip>:8000`).
+4. To see the metrics dashboard, open `http://<laptop-ip>:8000/dashboard.html`.
 
 
 
